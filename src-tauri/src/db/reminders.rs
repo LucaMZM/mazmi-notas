@@ -188,6 +188,7 @@ mod tests {
     assert!(!sweep_due_on_path(&path, utc("2026-11-18T14:00:00Z")).unwrap());
     let done = complete_reminder_on_path(&path, &note, utc("2026-11-18T14:00:00Z")).unwrap().unwrap();
     assert_eq!((done.status.as_str(), done.needs_attention), ("done", false));
+    drop(connection);
     fs::remove_dir_all(root).unwrap();
   }
 
@@ -210,6 +211,7 @@ mod tests {
     sweep_due_on_path(&path, utc("2026-11-21T12:16:00Z")).unwrap();
     let after = reminder_for_note(&connection, &note).unwrap().unwrap();
     assert_eq!((after.snoozed_until, after.needs_attention, after.status.as_str()), (None, true, "scheduled"));
+    drop(connection);
     fs::remove_dir_all(root).unwrap();
   }
 
@@ -228,6 +230,7 @@ mod tests {
     change_note_state_on_path(&path, &note, NoteAction::Delete).unwrap();
     assert!(list_reminders(&connection).unwrap().is_empty());
     assert!(set_reminder_on_path(&path, &note, "2026-11-19T09:00", "Nowhere/City", "none", now).is_err());
+    drop(connection);
     fs::remove_dir_all(root).unwrap();
   }
 }

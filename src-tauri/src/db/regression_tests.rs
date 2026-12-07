@@ -594,3 +594,27 @@ fn protected_notes_survive_backups_keep_their_images_and_are_not_exported() {
   assert!(locks::unlock_on_path(&db.path, &id, "clave segura").unwrap().content_md.contains("Antes"));
   locks::relock(&id);
 }
+
+#[test]
+fn isolated_database_initialization_preserves_existing_file() {
+  let db = TestDb::current();
+  let connection = Connection::open(&db.path).unwrap();
+  connection.execute("INSERT INTO notes (id,title,content_rich_json,content_md,content_plain,created_at,updated_at,is_deleted,deleted_at) VALUES ('keep','Keep','rich','markdown','plain',10,20,0,NULL)", []).unwrap();
+  drop(connection);
+  assert!(create_isolated_database(&db.path).is_err());
+  let connection = Connection::open(&db.path).unwrap();
+  let title: String = connection.query_row("SELECT title FROM notes WHERE id='keep'", [], |row| row.get(0)).unwrap();
+  assert_eq!(title, "Keep");
+}
+
+#[test]
+fn isolated_database_has_integrity_and_all_migrations() {
+  let db = TestDb::current();
+  let fresh = db.root.join("isolated.db");
+  create_isolated_database(&fresh).unwrap();
+  let connection = Connection::open(&fresh).unwrap();
+  let integrity: String = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0)).unwrap();
+  assert_eq!(integrity, "ok");
+  let mut statement = connection.prepare("PRAGMA foreign_key_check").unwrap();
+  assert!(statement.query([]).unwrap().next().unwrap().is_none());
+}

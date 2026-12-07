@@ -25,9 +25,27 @@ async function newNote(page: Page, title: string) {
 test('la barra flotante aplica negrita y color, y ambos persisten al recargar', async ({ page }) => {
   await newNote(page, 'Formato persistente')
   await page.keyboard.type('Una idea brillante')
-  await selectBackwards(page, 'brillante'.length)
+  const paragraph = page.locator('.mazmi-editor p')
+  await expect(paragraph).toHaveText('Una idea brillante')
+  await expect(page.getByTestId('save-state')).toHaveText('Guardado')
+  // Exercise the toolbar with a precise browser selection, independently of synthetic
+  // character-by-character keyboard timing (covered by the keyboard shortcut test).
+  await paragraph.evaluate((element) => {
+    const text = element.firstChild
+    if (!text || text.nodeType !== Node.TEXT_NODE || text.textContent !== 'Una idea brillante') {
+      throw new Error('Expected the complete unformatted paragraph')
+    }
+    const selection = window.getSelection()
+    if (!selection) throw new Error('Browser selection unavailable')
+    const range = document.createRange()
+    range.setStart(text, 'Una idea '.length)
+    range.setEnd(text, text.textContent.length)
+    selection.removeAllRanges()
+    selection.addRange(range)
+  })
   const bubble = page.getByRole('toolbar', { name: 'Formato del texto seleccionado' })
   await expect(bubble).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('brillante')
   await bubble.getByRole('button', { name: 'Negrita' }).click()
   await expect(page.locator('.mazmi-editor strong')).toHaveText('brillante')
   await bubble.getByRole('button', { name: 'Color, resaltado y tamaño' }).click()

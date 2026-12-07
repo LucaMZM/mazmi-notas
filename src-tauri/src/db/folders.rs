@@ -234,6 +234,7 @@ mod tests {
     let connection = Connection::open(&path).unwrap();
     assert_eq!(folder_path(&connection, &employees).unwrap(), vec!["Empleados"]);
     assert_eq!(folder_path(&connection, &projects).unwrap(), vec!["Trabajo", "Proyectos"]);
+    drop(connection);
     fs::remove_dir_all(root).unwrap();
   }
 
@@ -252,6 +253,7 @@ mod tests {
     let parent: Option<String> = connection.query_row("SELECT parent_id FROM folders WHERE id=?1", [&projects], |r| r.get(0)).unwrap();
     assert_eq!(parent, None);
     assert_eq!(connection.query_row("SELECT count(*) FROM notes", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
+    drop(connection);
     fs::remove_dir_all(root).unwrap();
   }
 
